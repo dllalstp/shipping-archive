@@ -252,8 +252,9 @@ export default function App() {
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&select=id`,
           { headers }
         );
-        if (!checkRes.ok) {
-          throw new Error('Supabase에 members 테이블이 아직 없습니다. 1단계 SQL을 먼저 실행해 주세요.');
+       if (!checkRes.ok) {
+          const errDetail = await checkRes.text();
+          throw new Error(`회원가입 조회 오류 (${checkRes.status}): ${errDetail}`);
         }
         const existing = await checkRes.json();
         if (existing && existing.length > 0) {
@@ -299,7 +300,8 @@ export default function App() {
           { headers }
         );
         if (!loginRes.ok) {
-          throw new Error('Supabase에 members 테이블이 아직 없습니다. 1단계 SQL을 먼저 실행해 주세요.');
+          const errDetail = await loginRes.text();
+          throw new Error(`로그인 API 오류 (${loginRes.status}): ${errDetail}`);
         }
         const users = await loginRes.json();
 
