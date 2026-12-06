@@ -3,7 +3,7 @@ import {
   Ship, TrendingUp, TrendingDown, Search, Plus,
   Calendar, ChevronRight, X, Sparkles, FileText,
   RefreshCw, MessageSquare, Send, Users, Lock, Lightbulb, Trash2,
-  LogIn, UserPlus, LogOut, UserCheck
+  LogIn, UserPlus, LogOut, UserCheck, ShieldCheck
 } from 'lucide-react';
 
 // ============================================================================
@@ -122,7 +122,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [dbConnected, setDbConnected] = useState(false);
 
-  // 로그인 사용자 상태 (localStorage 유지)
+  // 로그인 사용자 상태
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('maritime_current_user');
@@ -132,8 +132,7 @@ export default function App() {
     }
   });
 
-  // 로그인 / 회원가입 모달 상태
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  // 로그인 / 회원가입 폼 상태
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
   const [authForm, setAuthForm] = useState({
     username: '',
@@ -198,9 +197,12 @@ export default function App() {
     }
   };
 
+  // 로그인한 사용자일 때만 데이터를 불러옴
   useEffect(() => {
-    fetchAllData();
-  }, []);
+    if (currentUser) {
+      fetchAllData();
+    }
+  }, [currentUser]);
 
   // 회원가입 / 로그인 처리
   const handleAuthSubmit = async (e) => {
@@ -228,7 +230,6 @@ export default function App() {
           return;
         }
 
-        // 중복 아이디 확인
         const checkRes = await fetch(
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&select=id`,
           { headers }
@@ -250,17 +251,14 @@ export default function App() {
           })
         });
 
-        if (!createRes.ok) throw new Error('회원가입 저장 실패 (members 테이블 생성 여부를 확인하세요)');
+        if (!createRes.ok) throw new Error('회원가입 저장 실패 (Supabase members 테이블을 확인해 주세요)');
         const [created] = await createRes.json();
 
         const userObj = { id: created.id, username: created.username, displayName: created.display_name };
         setCurrentUser(userObj);
         localStorage.setItem('maritime_current_user', JSON.stringify(userObj));
-        setIsAuthModalOpen(false);
         setAuthForm({ username: '', password: '', displayName: '', inviteCode: '' });
-        alert(`${displayName}님, 환영합니다! 자동으로 로그인되었습니다.`);
       } else {
-        // 로그인 조회
         const loginRes = await fetch(
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&select=*`,
           { headers }
@@ -278,7 +276,6 @@ export default function App() {
         const userObj = { id: found.id, username: found.username, displayName: found.display_name };
         setCurrentUser(userObj);
         localStorage.setItem('maritime_current_user', JSON.stringify(userObj));
-        setIsAuthModalOpen(false);
         setAuthForm({ username: '', password: '', displayName: '', inviteCode: '' });
       }
     } catch (err) {
@@ -290,17 +287,9 @@ export default function App() {
 
   const handleLogout = () => {
     setCurrentUser(null);
+    setSelectedReport(null);
+    setIsAddModalOpen(false);
     localStorage.removeItem('maritime_current_user');
-  };
-
-  const openAddModalWithAuthCheck = () => {
-    if (!currentUser) {
-      alert('리포트를 등록하려면 먼저 로그인해 주세요.');
-      setAuthMode('login');
-      setIsAuthModalOpen(true);
-      return;
-    }
-    setIsAddModalOpen(true);
   };
 
   const filteredReports = useMemo(() => {
@@ -386,10 +375,6 @@ export default function App() {
       alert('기본 샘플 리포트는 삭제할 수 없습니다.');
       return;
     }
-    if (!currentUser) {
-      alert('로그인 후 삭제할 수 있습니다.');
-      return;
-    }
     if (!window.confirm('정말 이 리포트를 삭제하시겠습니까?')) return;
 
     try {
@@ -406,14 +391,8 @@ export default function App() {
 
   const handleAddComment = async (e) => {
     e.preventDefault();
-    if (!selectedReport) return;
+    if (!selectedReport || !currentUser) return;
 
-    if (!currentUser) {
-      alert('의견을 남기려면 먼저 로그인해 주세요.');
-      setAuthMode('login');
-      setIsAuthModalOpen(true);
-      return;
-    }
     if (String(selectedReport.id).startsWith('sample-')) {
       alert('기본 샘플 리포트에는 댓글을 저장할 수 없습니다. 상단 [새 리포트 등록]으로 올린 팀 리포트에서 의견 공유를 시작해 보세요!');
       return;
@@ -447,6 +426,139 @@ export default function App() {
     return comments.filter((c) => c.report_id === selectedReport.id);
   }, [comments, selectedReport]);
 
+  // ============================================================================
+  // ★ 비로그인 상태: 전용 잠금 화면 (로그인/회원가입 해야만 진입 가능) ★
+  // ============================================================================
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen w-full bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 flex flex-col items-center justify-center p-4 font-sans">
+        <div className="w-full max-w-md">
+          {/* 상단 브랜드 로고 */}
+          <div className="text-center mb-7">
+            <div className="inline-flex items-center justify-center bg-sky-500/20 border border-sky-400/30 p-3.5 rounded-2xl mb-4 shadow-lg">
+              <Ship className="w-8 h-8 text-sky-400" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight !text-white">
+              MARITIME INSIGHT ARCHIVE
+            </h1>
+            <p className="text-xs sm:text-sm !text-slate-300 mt-2">
+              해운 시황 · 선사 동향 · 수출입 오퍼레이션 & AI 실무 연구 아카이브
+            </p>
+            <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] !text-sky-300 font-medium">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>승인된 인턴 스터디 멤버 전용 비공개 공간</span>
+            </div>
+          </div>
+
+          {/* 로그인 / 회원가입 카드 */}
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold">
+              <button
+                type="button"
+                onClick={() => setAuthMode('login')}
+                className={`py-3.5 transition flex items-center justify-center gap-1.5 ${
+                  authMode === 'login'
+                    ? 'bg-white text-sky-700 border-b-2 border-sky-600'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <LogIn className="w-4 h-4" />
+                <span>멤버 로그인</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode('signup')}
+                className={`py-3.5 transition flex items-center justify-center gap-1.5 ${
+                  authMode === 'signup'
+                    ? 'bg-white text-sky-700 border-b-2 border-sky-600'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>신규 팀원 가입</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="p-6 sm:p-7 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">아이디</label>
+                <input
+                  type="text"
+                  placeholder="영문 또는 숫자 아이디 입력"
+                  value={authForm.username}
+                  onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">비밀번호</label>
+                <input
+                  type="password"
+                  placeholder="비밀번호 입력"
+                  value={authForm.password}
+                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  required
+                />
+              </div>
+
+              {authMode === 'signup' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      표시 이름 (리포트·댓글 작성자명)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="예: 김민수 인턴 / 박세민"
+                      value={authForm.displayName}
+                      onChange={(e) => setAuthForm({ ...authForm, displayName: e.target.value })}
+                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      팀 초대코드
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="password"
+                        placeholder="공유받은 초대코드 입력"
+                        value={authForm.inviteCode}
+                        onChange={(e) => setAuthForm({ ...authForm, inviteCode: e.target.value })}
+                        className="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        required
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 !text-white text-sm font-bold shadow-md transition disabled:opacity-50 mt-2"
+              >
+                {authLoading
+                  ? '확인 중...'
+                  : authMode === 'login'
+                  ? '아카이브 입장하기'
+                  : '가입 완료 및 입장하기'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // ★ 로그인 완료 상태: 아카이브 메인 대시보드 ★
+  // ============================================================================
   return (
     <div className="min-h-screen w-full bg-slate-50 text-slate-900 font-sans">
       {/* 상단 네비게이션 */}
@@ -488,36 +600,22 @@ export default function App() {
               <span>새로고침</span>
             </button>
 
-            {currentUser ? (
-              <>
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-xs sm:text-sm !text-sky-300 font-semibold">
-                  <UserCheck className="w-4 h-4 text-emerald-400" />
-                  <span>{currentUser.displayName}</span>
-                </div>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-950 !text-slate-300 hover:!text-rose-300 text-xs sm:text-sm border border-slate-700 transition"
-                  title="로그아웃"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>로그아웃</span>
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => {
-                  setAuthMode('login');
-                  setIsAuthModalOpen(true);
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 !text-sky-300 text-xs sm:text-sm font-semibold border border-sky-500/40 transition"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>로그인 / 회원가입</span>
-              </button>
-            )}
+            <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-xs sm:text-sm !text-sky-300 font-semibold">
+              <UserCheck className="w-4 h-4 text-emerald-400" />
+              <span>{currentUser.displayName}</span>
+            </div>
 
             <button
-              onClick={openAddModalWithAuthCheck}
+              onClick={handleLogout}
+              className="flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-950 !text-slate-300 hover:!text-rose-300 text-xs sm:text-sm border border-slate-700 transition"
+              title="로그아웃"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>로그아웃</span>
+            </button>
+
+            <button
+              onClick={() => setIsAddModalOpen(true)}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 !text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition"
             >
               <Plus className="w-4 h-4" />
@@ -684,127 +782,6 @@ export default function App() {
         )}
       </main>
 
-      {/* ★ 초간단 로그인 / 회원가입 모달 ★ */}
-      {isAuthModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 px-6 py-4 flex items-center justify-between !text-white">
-              <div className="flex items-center gap-2">
-                {authMode === 'login' ? (
-                  <LogIn className="w-5 h-5 text-sky-400" />
-                ) : (
-                  <UserPlus className="w-5 h-5 text-emerald-400" />
-                )}
-                <h3 className="text-base font-bold !text-white">
-                  {authMode === 'login' ? '팀원 로그인' : '간편 팀원 가입 (30초)'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsAuthModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* 탭 전환 */}
-            <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setAuthMode('login')}
-                className={`py-3 transition ${
-                  authMode === 'login'
-                    ? 'bg-white text-sky-700 border-b-2 border-sky-600'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                로그인
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthMode('signup')}
-                className={`py-3 transition ${
-                  authMode === 'signup'
-                    ? 'bg-white text-sky-700 border-b-2 border-sky-600'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                회원가입
-              </button>
-            </div>
-
-            <form onSubmit={handleAuthSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">아이디 *</label>
-                <input
-                  type="text"
-                  placeholder="영문 또는 숫자 아이디"
-                  value={authForm.username}
-                  onChange={(e) => setAuthForm({ ...authForm, username: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">비밀번호 *</label>
-                <input
-                  type="password"
-                  placeholder="사용할 비밀번호"
-                  value={authForm.password}
-                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                  required
-                />
-              </div>
-
-              {authMode === 'signup' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      표시 이름 (리포트·댓글 작성자명) *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="예: 김민수 인턴 / 박세민"
-                      value={authForm.displayName}
-                      onChange={(e) => setAuthForm({ ...authForm, displayName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      팀 초대코드 *
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="인턴 동기 공유 코드 입력"
-                      value={authForm.inviteCode}
-                      onChange={(e) => setAuthForm({ ...authForm, inviteCode: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                      required
-                    />
-                  </div>
-                </>
-              )}
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 !text-white text-sm font-bold shadow-sm transition disabled:opacity-50"
-              >
-                {authLoading
-                  ? '처리 중...'
-                  : authMode === 'login'
-                  ? '로그인하기'
-                  : '가입 완료 및 바로 로그인'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* 리포트 상세 보기 모달 */}
       {selectedReport && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -819,7 +796,7 @@ export default function App() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {!String(selectedReport.id).startsWith('sample-') && currentUser && (
+                {!String(selectedReport.id).startsWith('sample-') && (
                   <button
                     onClick={() => handleDeleteReport(selectedReport)}
                     className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
@@ -938,47 +915,29 @@ export default function App() {
                   )}
                 </div>
 
-                {currentUser ? (
-                  <form onSubmit={handleAddComment} className="bg-slate-100/80 p-4 rounded-xl space-y-2.5">
-                    <div className="text-xs font-semibold text-slate-600">
-                      작성자: <span className="text-sky-700 font-bold">{currentUser.displayName}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <textarea
-                        rows={2}
-                        placeholder="현업 적용 아이디어, AI 활용 방안, 또는 추가 의견을 자유롭게 남겨주세요..."
-                        value={commentContent}
-                        onChange={(e) => setCommentContent(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
-                        required
-                      />
-                      <button
-                        type="submit"
-                        disabled={submittingComment}
-                        className="px-4 py-2 bg-sky-600 hover:bg-sky-500 !text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>등록</span>
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="bg-slate-100 p-4 rounded-xl flex items-center justify-between">
-                    <span className="text-xs text-slate-600">
-                      로그인한 팀원만 의견(댓글)을 작성할 수 있습니다.
-                    </span>
+                <form onSubmit={handleAddComment} className="bg-slate-100/80 p-4 rounded-xl space-y-2.5">
+                  <div className="text-xs font-semibold text-slate-600">
+                    작성자: <span className="text-sky-700 font-bold">{currentUser.displayName}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <textarea
+                      rows={2}
+                      placeholder="현업 적용 아이디어, AI 활용 방안, 또는 추가 의견을 자유롭게 남겨주세요..."
+                      value={commentContent}
+                      onChange={(e) => setCommentContent(e.target.value)}
+                      className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      required
+                    />
                     <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('login');
-                        setIsAuthModalOpen(true);
-                      }}
-                      className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 !text-white rounded-lg text-xs font-bold"
+                      type="submit"
+                      disabled={submittingComment}
+                      className="px-4 py-2 bg-sky-600 hover:bg-sky-500 !text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
                     >
-                      로그인 / 가입하기
+                      <Send className="w-3.5 h-3.5" />
+                      <span>등록</span>
                     </button>
                   </div>
-                )}
+                </form>
               </div>
             </div>
           </div>
@@ -986,7 +945,7 @@ export default function App() {
       )}
 
       {/* 새 리포트 등록 모달 */}
-      {isAddModalOpen && currentUser && (
+      {isAddModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
