@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Ship, Anchor, TrendingUp, TrendingDown, AlertTriangle, Search, Plus,
-  BookOpen, Calendar, Tag, ChevronRight, X, BarChart3, Globe, ShieldAlert,
-  Sparkles, FileText, ArrowUpRight, CheckCircle2, RefreshCw, MessageSquare,
-  Send, Users, Lock, HelpCircle, Lightbulb, Trash2
+  Ship, TrendingUp, TrendingDown, Search, Plus,
+  Calendar, ChevronRight, X, Sparkles, FileText,
+  RefreshCw, MessageSquare, Send, Users, Lock, Lightbulb, Trash2
 } from 'lucide-react';
 
+// ============================================================================
+// ★ Supabase 연결 설정 (이미 입력 완료됨) ★
+// ============================================================================
 const SUPABASE_URL = 'https://hmpcksdmvuuydufndnwn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_-VeWBr-bWvsutMxk6P22uA_gsjNUTgP';
-const TEAM_PASSCODE = 'maritime2026'; // 인턴 동기들과 공유할 글쓰기/댓글 비밀번호
+const TEAM_PASSCODE = 'maritime2026';
+// ============================================================================
 
 const INITIAL_SAMPLE_REPORTS = [
   {
@@ -123,17 +126,11 @@ export default function App() {
   const [selectedReport, setSelectedReport] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // 작성자 이름 로컬 기억
-  const [savedAuthor, setSavedAuthor] = useState(() => localStorage.getItem('intern_author_name') || '');
-  const [savedPasscode, setSavedPasscode] = useState(() => localStorage.getItem('intern_passcode') || '');
-
-  // 댓글 입력 상태
   const [commentAuthor, setCommentAuthor] = useState(() => localStorage.getItem('intern_author_name') || '');
   const [commentContent, setCommentContent] = useState('');
   const [commentPasscode, setCommentPasscode] = useState(() => localStorage.getItem('intern_passcode') || '');
   const [submittingComment, setSubmittingComment] = useState(false);
 
-  // 새 리포트 폼 상태
   const [newReport, setNewReport] = useState({
     author: localStorage.getItem('intern_author_name') || '',
     passcode: localStorage.getItem('intern_passcode') || '',
@@ -150,22 +147,8 @@ export default function App() {
   });
   const [submittingReport, setSubmittingReport] = useState(false);
 
-  const isConfigured =
-    SUPABASE_URL &&
-    SUPABASE_URL.startsWith('http') &&
-    SUPABASE_ANON_KEY &&
-    !SUPABASE_ANON_KEY.includes('여기에_복사한');
-
-  // Supabase 데이터 불러오기
   const fetchAllData = async () => {
     setLoading(true);
-    if (!isConfigured) {
-      setReports(INITIAL_SAMPLE_REPORTS);
-      setDbConnected(false);
-      setLoading(false);
-      return;
-    }
-
     try {
       const headers = {
         apikey: SUPABASE_ANON_KEY,
@@ -184,7 +167,6 @@ export default function App() {
       const comData = comRes.ok ? await comRes.json() : [];
 
       setDbConnected(true);
-      // DB가 비어있으면 기본 샘플 리포트를 함께 보여줌
       if (repData.length === 0) {
         setReports(INITIAL_SAMPLE_REPORTS);
       } else {
@@ -204,7 +186,6 @@ export default function App() {
     fetchAllData();
   }, []);
 
-  // 필터링된 리포트
   const filteredReports = useMemo(() => {
     return reports.filter((item) => {
       const matchesCategory = selectedCategory === '전체' || item.category === selectedCategory;
@@ -219,11 +200,10 @@ export default function App() {
     });
   }, [reports, selectedCategory, searchQuery]);
 
-  // 새 리포트 등록 처리
   const handleAddReport = async (e) => {
     e.preventDefault();
     if (newReport.passcode.trim() !== TEAM_PASSCODE) {
-      alert('팀 비밀번호가 일치하지 않습니다. 인턴 동기들과 공유한 팀 비밀번호를 입력해 주세요.');
+      alert('팀 비밀번호가 일치하지 않습니다.');
       return;
     }
     if (!newReport.author.trim() || !newReport.title.trim() || !newReport.content.trim()) {
@@ -233,8 +213,6 @@ export default function App() {
 
     localStorage.setItem('intern_author_name', newReport.author.trim());
     localStorage.setItem('intern_passcode', newReport.passcode.trim());
-    setSavedAuthor(newReport.author.trim());
-    setSavedPasscode(newReport.passcode.trim());
     setCommentAuthor(newReport.author.trim());
     setCommentPasscode(newReport.passcode.trim());
 
@@ -253,17 +231,13 @@ export default function App() {
       category: newReport.category,
       title: newReport.title.trim(),
       summary: newReport.summary.trim() || newReport.content.slice(0, 110) + '...',
-      tags: newReport.tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: newReport.tags.split(',').map((t) => t.trim()).filter(Boolean),
       metrics,
       content: newReport.content.trim(),
       issues_and_questions: newReport.issues_and_questions.trim()
     };
 
     if (!dbConnected) {
-      alert('Supabase API Key가 아직 설정되지 않아 현재 화면에만 임시 추가됩니다.');
       setReports([{ id: Date.now(), ...payload }, ...reports]);
       setIsAddModalOpen(false);
       return;
@@ -303,7 +277,6 @@ export default function App() {
     }
   };
 
-  // 리포트 삭제 (DB 저장 글만)
   const handleDeleteReport = async (report) => {
     if (String(report.id).startsWith('sample-')) {
       alert('기본 샘플 리포트는 삭제할 수 없습니다.');
@@ -330,7 +303,6 @@ export default function App() {
     }
   };
 
-  // 댓글 등록 처리
   const handleAddComment = async (e) => {
     e.preventDefault();
     if (!selectedReport) return;
@@ -384,48 +356,48 @@ export default function App() {
   }, [comments, selectedReport]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      {/* 상단 네비게이션 */}
-      <header className="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen w-full bg-slate-50 text-slate-900 font-sans">
+      {/* 상단 네비게이션 (16:9 와이드 확장 & 순백색 텍스트 적용) */}
+      <header className="w-full bg-slate-900 !text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+        <div className="w-full max-w-[1760px] mx-auto px-6 lg:px-12 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
             <div className="bg-sky-500/20 border border-sky-400/30 p-2.5 rounded-xl">
               <Ship className="w-6 h-6 text-sky-400" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight !text-white">
                   MARITIME INSIGHT ARCHIVE
                 </h1>
                 <span
-                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
                     dbConnected
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                      : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                      ? 'bg-emerald-500/20 !text-emerald-300 border border-emerald-400/30'
+                      : 'bg-amber-500/20 !text-amber-300 border border-amber-400/30'
                   }`}
                 >
-                  <Users className="w-3 h-3" />
+                  <Users className="w-3.5 h-3.5" />
                   {dbConnected ? '팀 실시간 동기화 ON' : '로컬 샘플 모드'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs sm:text-sm !text-slate-300 mt-0.5">
                 해운 시황 · 선사 동향 · 수출입 오퍼레이션 & AI 실무 연구 공동 아카이브
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               onClick={fetchAllData}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 !text-white text-xs sm:text-sm font-medium border border-slate-700 transition"
               title="최신 팀 리포트 및 댓글 새로고침"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>새로고침</span>
             </button>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 !text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition"
             >
               <Plus className="w-4 h-4" />
               <span>새 리포트 등록</span>
@@ -434,47 +406,47 @@ export default function App() {
         </div>
       </header>
 
-      {/* 메인 컨테이너 */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* 상단 요약 배너 */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 rounded-2xl p-6 text-white mb-8 shadow-sm border border-slate-800">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* 메인 컨테이너 (16:9 와이드 풀스크린 비율 적용) */}
+      <main className="w-full max-w-[1760px] mx-auto px-6 lg:px-12 py-8">
+        {/* 상단 요약 배너 (검은 글씨 → 순백색 글씨 강제 적용) */}
+        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 rounded-2xl p-7 lg:p-8 !text-white mb-8 shadow-sm border border-slate-800">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 bg-sky-500/10 border border-sky-400/20 px-2.5 py-1 rounded-full mb-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold !text-sky-300 bg-sky-500/15 border border-sky-400/30 px-3 py-1 rounded-full mb-3">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>인턴십 스터디 & 포트폴리오 공동 리서치 보드</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold">
+              <h2 className="text-2xl sm:text-3xl font-bold !text-white tracking-tight">
                 매주 축적하는 해운 산업 인사이트 & AI 실무 적용 기록
               </h2>
-              <p className="text-sm text-slate-300 mt-1">
-                금요일 시황 리포트 업로드 후, 하단의 <strong className="text-sky-300">현업 문제점 & AI 심화 질문</strong>에 대해 팀원들과 댓글로 의견을 나눠보세요.
+              <p className="text-sm sm:text-base !text-slate-200 mt-2">
+                금요일 시황 리포트 업로드 후, 하단의 <strong className="!text-sky-300 font-bold">현업 문제점 & AI 심화 질문</strong>에 대해 팀원들과 댓글로 의견을 나눠보세요.
               </p>
             </div>
-            <div className="flex gap-3 shrink-0">
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-center min-w-[90px]">
-                <div className="text-2xl font-extrabold text-sky-400">{reports.length}</div>
-                <div className="text-[11px] text-slate-300 mt-0.5">누적 리포트</div>
+            <div className="flex gap-4 shrink-0">
+              <div className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl px-6 py-4 text-center min-w-[110px]">
+                <div className="text-3xl font-extrabold !text-sky-400">{reports.length}</div>
+                <div className="text-xs !text-slate-200 mt-1">누적 리포트</div>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-center min-w-[90px]">
-                <div className="text-2xl font-extrabold text-emerald-400">{comments.length}</div>
-                <div className="text-[11px] text-slate-300 mt-0.5">팀원 인사이트</div>
+              <div className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl px-6 py-4 text-center min-w-[110px]">
+                <div className="text-3xl font-extrabold !text-emerald-400">{comments.length}</div>
+                <div className="text-xs !text-slate-200 mt-1">팀원 인사이트</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* 검색 및 카테고리 필터 */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7">
           <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
                   selectedCategory === cat
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-slate-900 !text-white shadow-sm'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
                 {cat}
@@ -482,19 +454,19 @@ export default function App() {
             ))}
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="제목, 선사명, 작성자, 키워드 검색..."
-              className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
         </div>
 
-        {/* 리포트 카드 그리드 */}
+        {/* 리포트 카드 그리드 (16:9 와이드 화면에 맞춰 최대 4열 확장) */}
         {loading ? (
           <div className="text-center py-20 text-slate-500 text-sm">
             리포트 데이터를 불러오는 중입니다...
@@ -505,7 +477,7 @@ export default function App() {
             <p className="text-slate-600 font-medium">조건에 일치하는 리포트가 없습니다.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredReports.map((report) => {
               const reportCommentCount = comments.filter((c) => c.report_id === report.id).length;
               return (
@@ -533,7 +505,6 @@ export default function App() {
                       {report.summary}
                     </p>
 
-                    {/* 핵심 지표 미니 뱃지 */}
                     {report.metrics && report.metrics.length > 0 && (
                       <div className="bg-slate-50 rounded-xl p-2.5 mb-4 border border-slate-100 space-y-1.5">
                         {report.metrics.slice(0, 2).map((m, idx) => (
@@ -592,11 +563,10 @@ export default function App() {
         )}
       </main>
 
-      {/* 리포트 상세 보기 모달 (하단 문제점·심화질문 + 팀원 댓글 포함) */}
+      {/* 리포트 상세 보기 모달 */}
       {selectedReport && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-            {/* 모달 헤더 */}
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-sky-50 text-sky-700">
@@ -625,7 +595,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 모달 본문 */}
             <div className="p-6 sm:p-8 space-y-6">
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
@@ -636,7 +605,6 @@ export default function App() {
                 </p>
               </div>
 
-              {/* 지표 카드 */}
               {selectedReport.metrics && selectedReport.metrics.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {selectedReport.metrics.map((m, idx) => (
@@ -662,14 +630,12 @@ export default function App() {
                 </div>
               )}
 
-              {/* 리포트 상세 내용 */}
               <div className="prose prose-slate max-w-none">
                 <div className="whitespace-pre-line text-sm text-slate-800 leading-relaxed">
                   {selectedReport.content}
                 </div>
               </div>
 
-              {/* ★ 현업 문제점 및 AI·인사이트 심화 질문 전용 섹션 ★ */}
               {selectedReport.issues_and_questions && (
                 <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-5 space-y-2.5">
                   <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
@@ -682,7 +648,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* 태그 */}
               <div className="flex flex-wrap gap-1.5 pt-2">
                 {(selectedReport.tags || []).map((t, i) => (
                   <span
@@ -694,14 +659,13 @@ export default function App() {
                 ))}
               </div>
 
-              {/* ★ 인턴 동기 실시간 의견 공유(댓글) 섹션 ★ */}
+              {/* 팀원 댓글 섹션 */}
               <div className="pt-6 border-t border-slate-200">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
                   <MessageSquare className="w-4 h-4 text-sky-600" />
                   <span>팀원 인사이트 & AI 적용 아이디어 토론 ({selectedReportComments.length})</span>
                 </h3>
 
-                {/* 댓글 목록 */}
                 <div className="space-y-3 mb-5">
                   {selectedReportComments.length === 0 ? (
                     <div className="text-xs text-slate-500 bg-slate-50 p-4 rounded-xl text-center border border-dashed border-slate-200">
@@ -732,7 +696,6 @@ export default function App() {
                   )}
                 </div>
 
-                {/* 댓글 작성 폼 */}
                 <form onSubmit={handleAddComment} className="bg-slate-100/80 p-4 rounded-xl space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
@@ -767,7 +730,7 @@ export default function App() {
                     <button
                       type="submit"
                       disabled={submittingComment}
-                      className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
+                      className="px-4 py-2 bg-sky-600 hover:bg-sky-500 !text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 transition disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>등록</span>
@@ -783,7 +746,7 @@ export default function App() {
       {/* 새 리포트 등록 모달 */}
       {isAddModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
               <h3 className="text-lg font-bold text-slate-900">새 해운 리서치 리포트 등록</h3>
               <button
@@ -964,7 +927,7 @@ export default function App() {
                 <button
                   type="submit"
                   disabled={submittingReport}
-                  className="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold shadow-sm disabled:opacity-50"
+                  className="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 !text-white text-sm font-bold shadow-sm disabled:opacity-50"
                 >
                   {submittingReport ? '저장 중...' : '팀 아카이브에 등록하기'}
                 </button>
