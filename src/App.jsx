@@ -3,7 +3,7 @@ import {
   Ship, TrendingUp, TrendingDown, Search, Plus,
   Calendar, ChevronRight, X, Sparkles, FileText,
   RefreshCw, MessageSquare, Send, Users, Lock, Lightbulb, Trash2,
-  LogIn, UserPlus, LogOut, UserCheck, ShieldCheck, Crown
+  LogIn, UserPlus, LogOut, UserCheck, ShieldCheck, Crown, BookOpen, Info
 } from 'lucide-react';
 
 // ============================================================================
@@ -11,7 +11,7 @@ import {
 // ============================================================================
 const SUPABASE_URL = 'https://hmpcksdmvuuydufndnwn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_-VeWBr-bWvsutMxk6P22uA_gsjNUTgP';
-const TEAM_INVITE_CODE = 'maritime2026'; // 일반 인턴 가입용 초대코드
+const TEAM_INVITE_CODE = 'maritime2026';
 // ============================================================================
 
 const INITIAL_SAMPLE_REPORTS = [
@@ -20,27 +20,37 @@ const INITIAL_SAMPLE_REPORTS = [
     author: '이세민 (총괄 관리자)',
     date: '2026-12-06',
     category: '시황 및 운임 분석',
-    title: '컨테이너 공급 과잉에 따른 운임 하방 압력과 탱커 시황의 디커플링 분석',
-    summary: '신조 선박 인도 러시로 SCFI가 약세를 면치 못하는 반면, 원유·석유제품 탱커 시장은 지정학적 리스크와 그림자 선단 제재로 초강세를 이어가는 양극화 국면 심층 분석.',
-    tags: ['컨테이너 시황', '탱커 강세', 'SCFI', '신조 인도량', '그림자 선단'],
+    title: '컨테이너 공급 과잉에 따른 운임 하방 압력과 탱커·벌크 시황의 디커플링 분석',
+    summary: '신조 선박 인도 러시로 컨테이너 운임(SCFI)이 약세를 면치 못하는 반면, 벌크선·원유선 시장은 계절적 물동량과 지정학 변수로 견조한 흐름을 이어가는 양극화 국면 분석.',
+    tags: ['컨테이너 시황', 'SCFI', 'BDI', '선복량 증가율', '그림자 선단'],
     metrics: [
-      { label: 'SCFI 주간 추이', value: '하락 전환 (-3.4%)', trend: 'down' },
-      { label: 'VLCC (중동-극동)', value: 'WS 72.5 (+11.2%)', trend: 'up' },
-      { label: '글로벌 선복량 증가율', value: '+8.9% YoY', trend: 'down' }
+      { label: '컨테이너 운임 지수 (SCFI·상하이컨테이너운임지수)', value: '하락 전환 (-3.4%)', trend: 'down' },
+      { label: '벌크선 운임 지수 (BDI·발틱건화물운임지수)', value: '1,685pt (+4.1%)', trend: 'up' },
+      { label: '글로벌 선복량 증가율 (YoY·전년 동기 대비)', value: '+8.9% YoY', trend: 'down' }
+    ],
+    metric_remark: `• 컨테이너 운임(SCFI) 하락 원인: 2023~2024년 대량 발주된 초대형 컨테이너선이 연말 집중 인도되면서 선복 공급량이 물동량 증가 속도를 크게 앞질렀기 때문입니다.
+• 벌크선 운임(BDI) 상승 원인: 겨울철 난방용 석탄 및 남미·호주산 철광석·곡물 선적 수요가 유입되며 케이프사이즈(대형 벌크선) 중심의 용선료가 반등했습니다.
+• 선복량 증가율(+8.9% YoY) 배경: 친환경 규제 대응을 위한 신조선 인도가 이어지는 가운데, 높은 운임 방어를 위해 선사들이 노후선 폐선(해체)을 미루면서 전체 공급 압력이 누적되고 있습니다.`,
+    glossary: [
+      { term: '디커플링 (Decoupling·탈동조화)', desc: '같은 해운 산업 내에서도 컨테이너선(하락)과 벌크·탱커선(상승)의 시황 흐름이 서로 반대로 움직이는 현상입니다.' },
+      { term: '스팟 운임 (Spot Rate)', desc: '장기 계약(SC)을 맺지 않고 선적 시점의 시장 수급에 따라 건별로 즉시 계약하는 단기 해상 운임입니다.' },
+      { term: '롤오버 (Roll-over·선적 이월)', desc: '선박의 선복(화물 적재 공간) 부족이나 임시 결항으로 인해 예약된 화물이 해당 배에 실리지 못하고 다음 항차 선박으로 밀리는 현상입니다.' },
+      { term: '그림자 선단 (Shadow Fleet)', desc: '서방의 원유 수출 제재를 회피하기 위해 선박 소유주를 불투명하게 감추고 보험 없이 운항하는 노후 유조선(탱커) 집단을 뜻합니다.' }
     ],
     content: `1. 핵심 요약 (Executive Summary)
-해운 시장은 선종별 수급 불균형으로 인해 뚜렷한 디커플링(탈동조화)을 보이고 있습니다. 컨테이너 부문은 2023~2024년 발주된 초대형 선박들의 본격적인 인도로 공급 과잉 압력이 현실화되고 있으며, 탱커 부문은 노후선 비중 확대와 지정학적 우회 항로 고착화로 타이트한 수급이 지속되고 있습니다.
+해운 시장은 선종별 수급 불균형으로 인해 뚜렷한 디커플링(탈동조화)을 보이고 있습니다. 컨테이너 부문은 2023~2024년 발주된 초대형 선박들의 본격적인 인도로 공급 과잉 압력이 현실화되고 있으며, 벌크선(철광석·석탄·곡물 운반선)과 탱커(원유운반선) 부문은 계절적 수요와 지정학적 우회 항로 고착화로 타이트한 수급이 지속되고 있습니다.
 
 2. 컨테이너 시장 동향: 공급 압력과 선사들의 방어 전략
-• 아시아-유럽 및 미주 노선의 신규 선복 투입이 이어지며 스팟 운임 하방 압력이 가중되고 있습니다.
+• 아시아-유럽 및 미주 노선의 신규 선복 투입이 이어지며 스팟(단기 계약) 운임 하방 압력이 가중되고 있습니다.
 • HMM, Maersk, CMA CGM 등 주요 원양 선사들은 임시 결항(Blank Sailing) 확대와 감속 운항(Slow Steaming)을 통해 공급 조절에 나서고 있으나, 얼라이언스 재편 이후 점유율 방어 경쟁으로 운임 방어력이 제한적인 상황입니다.
 
-3. 탱커 시장 동향: 구조적 공급 부족과 지정학 프리미엄
-• 원유선(VLCC)과 석유제품선(MR) 모두 신조 발주 잔량이 역사적 저점 수준인 가운데, 러시아산 원유 제재에 따른 그림자 선단(Shadow Fleet) 이동 및 톤마일(Ton-mile) 증가가 운임을 강하게 지지하고 있습니다.
+3. 벌크선 및 탱커 시장 동향: 구조적 공급 제한과 계절 수요
+• 벌크선 시장(BDI)은 중국의 철광석 재고 확충과 겨울철 발전용 석탄 물동량 증가에 힘입어 견조한 상승세를 기록했습니다.
+• 초대형원유운반선(VLCC)과 석유제품선(MR) 역시 신조 발주 잔량이 역사적 저점 수준인 가운데, 그림자 선단(Shadow Fleet) 이동 및 운항 거리(Ton-mile) 증가가 운임을 지지하고 있습니다.
 
 4. 선사 영업 및 수출입 오퍼레이션 시사점
 • 컨테이너 영업 측면에서는 스팟 화물 비중 축소와 우량 화주 대상 장기운송계약(SC) 물량 조기 확보가 필수적입니다.
-• 수입/수출 화주 입장에서는 운임 하락기 스팟 활용 폭을 넓히되, 결항 증가에 따른 스케줄 변동성(Roll-over) 관리에 주력해야 합니다.`,
+• 수입/수출 화주 입장에서는 운임 하락기 스팟 활용 폭을 넓히되, 결항 증가에 따른 스케줄 변동성(Roll-over·선적 이월) 관리에 주력해야 합니다.`,
     issues_and_questions: `[현업의 구조적 문제점 및 개선 과제]
 • 선복 과잉 국면에서 선사들의 임시 결항(Blank Sailing)이 빈번해지며, 수출입 화주와 포워더 입장에서는 선적 지연(Roll-over) 및 납기 불확실성이 오히려 심화되고 있음.
 • 운임 하락기에는 단순 최저가 경쟁만으로는 화주 이탈을 막기 어려워, 정확한 ETA(도착 예정 시간) 예측과 선복 보장이 핵심 경쟁력으로 부상함.
@@ -58,9 +68,18 @@ Q2. 반복적인 선적 스케줄 변경 및 Roll-over 발생 시, 화주에게 
     summary: '글로벌 해운동맹 재편 이후 원양 선사와 인트라아시아(Intra-Asia) 중견 선사들의 항로 다변화 및 친환경 선박 확보 전략 비교 분석.',
     tags: ['HMM', '고려해운', '장금상선', 'ONE', 'SM상선', '얼라이언스'],
     metrics: [
-      { label: 'HMM 친환경 선복 비중', value: '확대 추진 중', trend: 'up' },
-      { label: '인트라아시아 물동량', value: '견조 (+2.8%)', trend: 'up' },
-      { label: '주요 항만 체선율', value: '완화 추세', trend: 'up' }
+      { label: '컨테이너 운임 지수 (SCFI·상하이컨테이너운임지수)', value: '2,120pt (-1.8%)', trend: 'down' },
+      { label: '벌크선 운임 지수 (BDI·발틱건화물운임지수)', value: '1,618pt (+1.5%)', trend: 'up' },
+      { label: '글로벌 선복량 증가율 (YoY·전년 동기 대비)', value: '+8.5% YoY', trend: 'down' }
+    ],
+    metric_remark: `• 컨테이너 운임(SCFI) 약보합 원인: 해운동맹(얼라이언스) 재편을 앞두고 주요 원양 선사들이 노선 점유율 유지를 위해 공격적인 운임 프로모션을 전개한 영향입니다.
+• 벌크선 운임(BDI) 강보합 원인: 대서양 수역의 곡물 및 보크사이트 선적 수요가 꾸준히 유지되며 중소형 벌크선(파나막스·수프라막스) 운임을 방어했습니다.
+• 선복량 증가율(+8.5% YoY) 배경: 원양 선사를 중심으로 메탄올·LNG 이중연료 추진 친환경 신조선이 순차적으로 인도되면서 전체 선복 공급량이 확대되고 있습니다.`,
+    glossary: [
+      { term: '얼라이언스 (Alliance·해운동맹)', desc: '대형 컨테이너 선사들이 선박과 항로 네트워크를 공동으로 운영하여 운항 비용을 절감하고 기항지를 확대하기 위해 맺는 전략적 제휴입니다.' },
+      { term: '인트라아시아 (Intra-Asia)', desc: '한국, 중국, 일본, 동남아시아, 인도 등 아시아 역내 국가들 사이를 오가는 근해 해상 운송 항로를 말합니다.' },
+      { term: '피더 노선 (Feeder Service)', desc: '초대형 모선(Mother Vessel)이 직접 기항하기 어려운 중소형 항만과 대형 허브 항만(부산항 등) 사이를 연결해 화물을 실어 나르는 지선 운송입니다.' },
+      { term: 'S/R (Shipping Request·선적요청서)', desc: '화주가 선사에게 화물 선적을 공식적으로 요청하며 제출하는 서류로, 선하증권(B/L) 발행의 기초 자료가 됩니다.' }
     ],
     content: `1. 원양 선사 동향 (HMM · ONE · Maersk · CMA CGM)
 • 프리미어 얼라이언스(Premier Alliance) 체제 하에서 HMM과 ONE은 미주 및 구주 기간항로의 기항지 최적화와 MSC와의 선복 교환 협력을 통해 네트워크 커버리지를 유지하고 있습니다.
@@ -86,9 +105,18 @@ Q2. 화주가 제출하는 선적요청서(S/R)와 인보이스(CI/PL)의 불일
     summary: '선박 항로 최적화 및 RPA 도입을 넘어, 비정형 선적 서류 검증과 돌발 운항 차질(Disruption) 대응을 위한 AI 에이전트 활용 전략.',
     tags: ['해운 AI', '수출입 오퍼레이션', '선사 영업', 'RPA', '위험물 스크리닝'],
     metrics: [
-      { label: '문서 처리 시간 단축', value: '최대 70% 절감', trend: 'up' },
-      { label: '위험물 오신고 탐지', value: 'AI 키워드 필터링', trend: 'up' },
-      { label: '실시간 예외 대응', value: '수작업 비중 높음', trend: 'down' }
+      { label: '컨테이너 운임 지수 (SCFI·상하이컨테이너운임지수)', value: '2,158pt (-0.9%)', trend: 'down' },
+      { label: '벌크선 운임 지수 (BDI·발틱건화물운임지수)', value: '1,594pt (+2.2%)', trend: 'up' },
+      { label: '글로벌 선복량 증가율 (YoY·전년 동기 대비)', value: '+8.2% YoY', trend: 'down' }
+    ],
+    metric_remark: `• 컨테이너 운임(SCFI) 소폭 하락 원인: 비수기 진입에 따른 미주·유럽향 물동량 둔화로 선사들의 운임 인상(GRI) 시도가 일부만 반영되었습니다.
+• 벌크선 운임(BDI) 상승 원인: 태평양 수역의 석탄 및 곡물 화물 유입이 늘어나면서 공선(빈 배) 비율이 빠르게 해소되었습니다.
+• 선복량 증가율(+8.2% YoY) 배경: 선사의 AI 최적 항로 운항 및 스마트 선박 도입으로 연료 효율은 개선되고 있으나, 신조선 인도 물량 누적으로 공급 증가율은 8%대를 유지 중입니다.`,
+    glossary: [
+      { term: 'RPA (Robotic Process Automation)', desc: '선적 서류 입력, 운임 정산, 화물 추적 조회 등 사람이 반복적으로 수행하던 정형화된 사무 업무를 소프트웨어 로봇이 자동으로 처리하는 기술입니다.' },
+      { term: 'DG Screening (위험물 사전 탐지)', desc: '선박 화재나 폭발 사고를 막기 위해 화주가 제출한 서류 내 품명을 AI로 분석해 미신고 위험물(리튬배터리, 화학물질 등)을 선적 전에 걸러내는 절차입니다.' },
+      { term: 'B/L (Bill of Lading·선하증권)', desc: '선사가 화주로부터 화물을 정상적으로 수령해 선적했음을 증명하고, 목적항에서 화물을 인도할 것을 약속하는 핵심 유가증권입니다.' },
+      { term: 'HS Code (국제통일상품분류체계)', desc: '대외 무역 거래 상품을 숫자로 분류한 국제 공통 코드로, 관세율 결정 및 수출입 통관 요건 확인의 기준이 됩니다.' }
     ],
     content: `1. 글로벌 선사의 현재 AI 활용 영역
 • 운항 및 연료 최적화: 기상·해류 데이터를 결합한 최적 항로 산출(Weather Routing)을 통해 연료비 절감 및 CII(탄소집약도지수) 등급 관리.
@@ -116,6 +144,24 @@ const CATEGORIES = [
   '해운 AI 및 실무 과제'
 ];
 
+// DB에서 불러온 metrics 배열(또는 확장 객체)을 안전하게 파싱하는 헬퍼 함수
+function parseReportExtras(report) {
+  let metricItems = [];
+  let remark = report.metric_remark || '';
+  let glossary = report.glossary || [];
+
+  if (Array.isArray(report.metrics)) {
+    metricItems = report.metrics.filter((m) => m && m.type !== 'meta');
+    const metaObj = report.metrics.find((m) => m && m.type === 'meta');
+    if (metaObj) {
+      if (!remark && metaObj.remark) remark = metaObj.remark;
+      if (glossary.length === 0 && Array.isArray(metaObj.glossary)) glossary = metaObj.glossary;
+    }
+  }
+
+  return { metricItems, remark, glossary };
+}
+
 export default function App() {
   const [reports, setReports] = useState([]);
   const [comments, setComments] = useState([]);
@@ -123,7 +169,6 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [dbConnected, setDbConnected] = useState(false);
 
-  // 로그인 사용자 상태
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('maritime_current_user');
@@ -133,8 +178,7 @@ export default function App() {
     }
   });
 
-  // 로그인 / 회원가입 폼 상태
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
+  const [authMode, setAuthMode] = useState('login');
   const [authForm, setAuthForm] = useState({
     username: '',
     password: '',
@@ -149,20 +193,24 @@ export default function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
-  // 댓글 입력 상태
   const [commentContent, setCommentContent] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
 
-  // 새 리포트 폼 상태
+  // 새 리포트 폼 (3대 핵심 지표 + 변동 원인 Remark + 전문용어 사전 입력 포함)
   const [newReport, setNewReport] = useState({
     date: new Date().toISOString().split('T')[0],
     category: '시황 및 운임 분석',
     title: '',
     summary: '',
     tags: '',
-    metric1Label: '',
-    metric1Value: '',
-    metric1Trend: 'up',
+    scfiValue: '',
+    scfiTrend: 'down',
+    bdiValue: '',
+    bdiTrend: 'up',
+    fleetGrowthValue: '',
+    fleetGrowthTrend: 'down',
+    metricRemark: '',
+    glossaryText: '',
     content: '',
     issues_and_questions: ''
   });
@@ -222,7 +270,6 @@ export default function App() {
     }
   }, [currentUser]);
 
-  // 회원가입 / 로그인 처리
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     const username = authForm.username.trim();
@@ -252,7 +299,7 @@ export default function App() {
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&select=id`,
           { headers }
         );
-       if (!checkRes.ok) {
+        if (!checkRes.ok) {
           const errDetail = await checkRes.text();
           throw new Error(`회원가입 조회 오류 (${checkRes.status}): ${errDetail}`);
         }
@@ -377,14 +424,45 @@ export default function App() {
       return;
     }
 
-    const metrics = [];
-    if (newReport.metric1Label && newReport.metric1Value) {
-      metrics.push({
-        label: newReport.metric1Label,
-        value: newReport.metric1Value,
-        trend: newReport.metric1Trend
+    // 줄바꿈으로 입력한 전문용어 파싱 ("용어: 설명" 형태)
+    const parsedGlossary = newReport.glossaryText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const sepIdx = line.indexOf(':');
+        if (sepIdx !== -1) {
+          return {
+            term: line.slice(0, sepIdx).replace(/^[-•*]\s*/, '').trim(),
+            desc: line.slice(sepIdx + 1).trim()
+          };
+        }
+        return { term: line.replace(/^[-•*]\s*/, '').trim(), desc: '' };
       });
-    }
+
+    // 3대 핵심 지표 + 메타데이터(remark, glossary)를 함께 저장
+    const metricsPayload = [
+      {
+        label: '컨테이너 운임 지수 (SCFI·상하이컨테이너운임지수)',
+        value: newReport.scfiValue.trim() || '데이터 미입력',
+        trend: newReport.scfiTrend
+      },
+      {
+        label: '벌크선 운임 지수 (BDI·발틱건화물운임지수)',
+        value: newReport.bdiValue.trim() || '데이터 미입력',
+        trend: newReport.bdiTrend
+      },
+      {
+        label: '글로벌 선복량 증가율 (YoY·전년 동기 대비)',
+        value: newReport.fleetGrowthValue.trim() || '데이터 미입력',
+        trend: newReport.fleetGrowthTrend
+      },
+      {
+        type: 'meta',
+        remark: newReport.metricRemark.trim(),
+        glossary: parsedGlossary
+      }
+    ];
 
     const payload = {
       author: currentUser.displayName,
@@ -393,7 +471,7 @@ export default function App() {
       title: newReport.title.trim(),
       summary: newReport.summary.trim() || newReport.content.slice(0, 110) + '...',
       tags: newReport.tags.split(',').map((t) => t.trim()).filter(Boolean),
-      metrics,
+      metrics: metricsPayload,
       content: newReport.content.trim(),
       issues_and_questions: newReport.issues_and_questions.trim()
     };
@@ -421,8 +499,11 @@ export default function App() {
         title: '',
         summary: '',
         tags: '',
-        metric1Label: '',
-        metric1Value: '',
+        scfiValue: '',
+        bdiValue: '',
+        fleetGrowthValue: '',
+        metricRemark: '',
+        glossaryText: '',
         content: '',
         issues_and_questions: ''
       }));
@@ -530,7 +611,7 @@ export default function App() {
             </p>
             <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] !text-sky-300 font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>승인된 인턴 스터디 멤버 전용 비공개 공간</span>
+              <span>승인된 스터디 멤버 전용 비공개 공간</span>
             </div>
           </div>
 
@@ -639,6 +720,9 @@ export default function App() {
     );
   }
 
+  // 선택된 리포트의 부가 데이터 파싱
+  const selectedExtras = selectedReport ? parseReportExtras(selectedReport) : null;
+
   // ============================================================================
   // ★ 로그인 완료 상태: 아카이브 메인 대시보드 ★
   // ============================================================================
@@ -682,7 +766,6 @@ export default function App() {
               <span>새로고침</span>
             </button>
 
-            {/* 총괄 관리자 전용 회원 관리 버튼 */}
             {isAdmin && (
               <button
                 onClick={() => {
@@ -737,7 +820,7 @@ export default function App() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold !text-sky-300 bg-sky-500/15 border border-sky-400/30 px-3 py-1 rounded-full mb-3">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>스터디 & 포트폴리오 공동 리서치 보드</span>
+                <span>공동 리서치 보드</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold !text-white tracking-tight">
                 매주 축적하는 해운 산업 인사이트 & AI 실무 적용 기록
@@ -803,6 +886,7 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredReports.map((report) => {
               const reportCommentCount = comments.filter((c) => c.report_id === report.id).length;
+              const { metricItems } = parseReportExtras(report);
               return (
                 <article
                   key={report.id}
@@ -828,13 +912,13 @@ export default function App() {
                       {report.summary}
                     </p>
 
-                    {report.metrics && report.metrics.length > 0 && (
+                    {metricItems.length > 0 && (
                       <div className="bg-slate-50 rounded-xl p-2.5 mb-4 border border-slate-100 space-y-1.5">
-                        {report.metrics.slice(0, 2).map((m, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-xs">
-                            <span className="text-slate-500">{m.label}</span>
+                        {metricItems.slice(0, 3).map((m, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-[11px] gap-2">
+                            <span className="text-slate-500 truncate">{m.label.split('(')[0].trim()}</span>
                             <span
-                              className={`font-bold flex items-center gap-0.5 ${
+                              className={`font-bold flex items-center gap-0.5 shrink-0 ${
                                 m.trend === 'up' ? 'text-emerald-600' : 'text-rose-600'
                               }`}
                             >
@@ -886,7 +970,7 @@ export default function App() {
         )}
       </main>
 
-      {/* ★ 총괄 관리자 전용 회원 관리 모달 ★ */}
+      {/* 총괄 관리자 전용 회원 관리 모달 */}
       {isMembersModalOpen && isAdmin && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -943,8 +1027,10 @@ export default function App() {
         </div>
       )}
 
-      {/* 리포트 상세 보기 모달 */}
-      {selectedReport && (
+      {/* ====================================================================
+          ★ 리포트 상세 보기 모달 (3대 핵심 지표 + Remark + 전문용어 정리 포함) ★
+          ==================================================================== */}
+      {selectedReport && selectedExtras && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
@@ -978,6 +1064,7 @@ export default function App() {
             </div>
 
             <div className="p-6 sm:p-8 space-y-6">
+              {/* 제목 및 요약 */}
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
                   {selectedReport.title}
@@ -987,37 +1074,57 @@ export default function App() {
                 </p>
               </div>
 
-              {selectedReport.metrics && selectedReport.metrics.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {selectedReport.metrics.map((m, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-slate-50 border border-slate-200 rounded-xl p-3.5"
-                    >
-                      <div className="text-xs text-slate-500 mb-1">{m.label}</div>
+              {/* 1. 상단 3대 핵심 지표 카드 */}
+              {selectedExtras.metricItems.length > 0 && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {selectedExtras.metricItems.map((m, idx) => (
                       <div
-                        className={`text-sm font-bold flex items-center gap-1 ${
-                          m.trend === 'up' ? 'text-emerald-600' : 'text-rose-600'
-                        }`}
+                        key={idx}
+                        className="bg-slate-50 border border-slate-200 rounded-xl p-4"
                       >
-                        {m.trend === 'up' ? (
-                          <TrendingUp className="w-4 h-4" />
-                        ) : (
-                          <TrendingDown className="w-4 h-4" />
-                        )}
-                        {m.value}
+                        <div className="text-xs font-semibold text-slate-600 mb-1.5 leading-snug">
+                          {m.label}
+                        </div>
+                        <div
+                          className={`text-base font-extrabold flex items-center gap-1.5 ${
+                            m.trend === 'up' ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {m.trend === 'up' ? (
+                            <TrendingUp className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <TrendingDown className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{m.value}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 2. 지표 변동 원인 Remark (4~5줄 요약 박스) */}
+                  {selectedExtras.remark && (
+                    <div className="bg-sky-50/80 border border-sky-200/80 rounded-xl p-4">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900 mb-1.5">
+                        <Info className="w-4 h-4 text-sky-600 shrink-0" />
+                        <span>REMARK · 주요 지표 변동 원인 분석</span>
+                      </div>
+                      <div className="whitespace-pre-line text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        {selectedExtras.remark}
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
 
+              {/* 3. 본문 분석 내용 */}
               <div className="prose prose-slate max-w-none">
                 <div className="whitespace-pre-line text-sm text-slate-800 leading-relaxed">
                   {selectedReport.content}
                 </div>
               </div>
 
+              {/* 4. 현업 문제점 및 심화 질문 */}
               {selectedReport.issues_and_questions && (
                 <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-5 space-y-2.5">
                   <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
@@ -1030,7 +1137,8 @@ export default function App() {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-1.5 pt-2">
+              {/* 태그 */}
+              <div className="flex flex-wrap gap-1.5">
                 {(selectedReport.tags || []).map((t, i) => (
                   <span
                     key={i}
@@ -1041,7 +1149,34 @@ export default function App() {
                 ))}
               </div>
 
-              {/* 팀원 댓글 섹션 */}
+              {/* 5. ★ 팀원 인사이트 토론 바로 상단: 핵심 해운·실무 전문용어 정리 ★ */}
+              {selectedExtras.glossary.length > 0 && (
+                <div className="bg-indigo-50/60 border border-indigo-200/80 rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-indigo-950 font-bold text-sm">
+                    <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>본문 핵심 해운·무역 전문용어 정리 (Glossary)</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {selectedExtras.glossary.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="bg-white/90 border border-indigo-100 rounded-xl p-3"
+                      >
+                        <div className="text-xs font-bold text-indigo-900 mb-1">
+                          {item.term}
+                        </div>
+                        {item.desc && (
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            {item.desc}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 6. 팀원 댓글 섹션 */}
               <div className="pt-6 border-t border-slate-200">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
                   <MessageSquare className="w-4 h-4 text-sky-600" />
@@ -1118,7 +1253,9 @@ export default function App() {
         </div>
       )}
 
-      {/* 새 리포트 등록 모달 */}
+      {/* ====================================================================
+          ★ 새 리포트 등록 모달 (3대 지표 고정 입력 + Remark + 용어 사전 입력) ★
+          ==================================================================== */}
       {isAddModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
@@ -1168,7 +1305,7 @@ export default function App() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">리포트 제목 *</label>
                 <input
                   type="text"
-                  placeholder="예: 12월 2주차 SCFI 운임 동향 및 HMM·고려해운 노선 전략 분석"
+                  placeholder="예: 12월 2주차 SCFI·BDI 운임 동향 및 HMM·고려해운 노선 전략 분석"
                   value={newReport.title}
                   onChange={(e) => setNewReport({ ...newReport, title: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
@@ -1187,41 +1324,96 @@ export default function App() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    주요 지표명 (선택)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="예: SCFI 지수"
-                    value={newReport.metric1Label}
-                    onChange={(e) => setNewReport({ ...newReport, metric1Label: e.target.value })}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
+              {/* 3대 핵심 지표 고정 입력 영역 */}
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                <div className="text-xs font-bold text-slate-800">
+                  상단 3대 핵심 지표 입력 (모든 리포트 상단 공통 노출)
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    수치 / 변동폭
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="예: 2,150pt (-2.1%)"
-                    value={newReport.metric1Value}
-                    onChange={(e) => setNewReport({ ...newReport, metric1Value: e.target.value })}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                  />
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* 1. 컨테이너 운임 지수 */}
+                  <div className="bg-white p-2.5 rounded-lg border border-slate-200 space-y-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700">
+                      1. 컨테이너 운임 지수 (SCFI·상하이컨테이너운임지수)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="예: 2,150pt (-3.4%)"
+                      value={newReport.scfiValue}
+                      onChange={(e) => setNewReport({ ...newReport, scfiValue: e.target.value })}
+                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+                    />
+                    <select
+                      value={newReport.scfiTrend}
+                      onChange={(e) => setNewReport({ ...newReport, scfiTrend: e.target.value })}
+                      className="w-full px-2 py-1 border border-slate-300 rounded text-xs"
+                    >
+                      <option value="up">상승 (초록 화살표)</option>
+                      <option value="down">하락 (빨강 화살표)</option>
+                    </select>
+                  </div>
+
+                  {/* 2. 벌크선 운임 지수 */}
+                  <div className="bg-white p-2.5 rounded-lg border border-slate-200 space-y-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700">
+                      2. 벌크선 운임 지수 (BDI·발틱건화물운임지수)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="예: 1,685pt (+4.1%)"
+                      value={newReport.bdiValue}
+                      onChange={(e) => setNewReport({ ...newReport, bdiValue: e.target.value })}
+                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+                    />
+                    <select
+                      value={newReport.bdiTrend}
+                      onChange={(e) => setNewReport({ ...newReport, bdiTrend: e.target.value })}
+                      className="w-full px-2 py-1 border border-slate-300 rounded text-xs"
+                    >
+                      <option value="up">상승 (초록 화살표)</option>
+                      <option value="down">하락 (빨강 화살표)</option>
+                    </select>
+                  </div>
+
+                  {/* 3. 글로벌 선복량 증가율 */}
+                  <div className="bg-white p-2.5 rounded-lg border border-slate-200 space-y-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700">
+                      3. 글로벌 선복량 증가율 (YoY·전년 동기 대비)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="예: +8.9% YoY"
+                      value={newReport.fleetGrowthValue}
+                      onChange={(e) =>
+                        setNewReport({ ...newReport, fleetGrowthValue: e.target.value })
+                      }
+                      className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+                    />
+                    <select
+                      value={newReport.fleetGrowthTrend}
+                      onChange={(e) =>
+                        setNewReport({ ...newReport, fleetGrowthTrend: e.target.value })
+                      }
+                      className="w-full px-2 py-1 border border-slate-300 rounded text-xs"
+                    >
+                      <option value="up">긍정 / 적정 (초록 화살표)</option>
+                      <option value="down">공급과잉 / 주의 (빨강 화살표)</option>
+                    </select>
+                  </div>
                 </div>
+
+                {/* 지표 변동 원인 Remark 입력 */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">추세</label>
-                  <select
-                    value={newReport.metric1Trend}
-                    onChange={(e) => setNewReport({ ...newReport, metric1Trend: e.target.value })}
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    <option value="up">상승 / 긍정 (초록)</option>
-                    <option value="down">하락 / 주의 (빨강)</option>
-                  </select>
+                  <label className="block text-[11px] font-bold text-sky-900 mb-1">
+                    REMARK · 지표 증감률 변동 원인 요약 (4~5줄)
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="• 컨테이너 운임(SCFI) 변동 원인: ...&#10;• 벌크선 운임(BDI) 변동 원인: ...&#10;• 글로벌 선복량 증가율(YoY) 배경: ..."
+                    value={newReport.metricRemark}
+                    onChange={(e) => setNewReport({ ...newReport, metricRemark: e.target.value })}
+                    className="w-full px-3 py-2 bg-white border border-sky-200 rounded-lg text-xs"
+                  />
                 </div>
               </div>
 
@@ -1254,13 +1446,27 @@ export default function App() {
                 />
               </div>
 
+              {/* 전문용어 사전 입력란 */}
+              <div className="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200">
+                <label className="block text-xs font-bold text-indigo-950 mb-1">
+                  핵심 해운·무역 전문용어 정리 (한 줄에 하나씩 `용어: 설명` 형식으로 입력)
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder="그림자 선단 (Shadow Fleet): 서방 제재를 피해 소유주를 감추고 운항하는 노후 유조선 집단&#10;스팟 운임 (Spot Rate): 장기 계약 없이 선적 시점 수급에 따라 단기 계약하는 해상 운임&#10;롤오버 (Roll-over): 선복 부족이나 결항으로 화물이 다음 배로 밀리는 현상"
+                  value={newReport.glossaryText}
+                  onChange={(e) => setNewReport({ ...newReport, glossaryText: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   태그 (쉼표로 구분)
                 </label>
                 <input
                   type="text"
-                  placeholder="예: HMM, SCFI, 수출입오퍼레이션, AI자동화"
+                  placeholder="예: HMM, SCFI, BDI, 수출입오퍼레이션, AI자동화"
                   value={newReport.tags}
                   onChange={(e) => setNewReport({ ...newReport, tags: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
