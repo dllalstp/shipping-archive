@@ -3,7 +3,7 @@ import {
   Ship, TrendingUp, TrendingDown, Search, Plus,
   Calendar, ChevronRight, X, Sparkles, FileText,
   RefreshCw, MessageSquare, Send, Users, Lock, Lightbulb, Trash2,
-  LogIn, UserPlus, LogOut, UserCheck, ShieldCheck
+  LogIn, UserPlus, LogOut, UserCheck, ShieldCheck, Crown
 } from 'lucide-react';
 
 // ============================================================================
@@ -11,13 +11,13 @@ import {
 // ============================================================================
 const SUPABASE_URL = 'https://hmpcksdmvuuydufndnwn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_-VeWBr-bWvsutMxk6P22uA_gsjNUTgP';
-const TEAM_INVITE_CODE = 'maritime2026'; // 회원가입 시 입력하는 팀 초대코드
+const TEAM_INVITE_CODE = 'maritime2026'; // 일반 인턴 가입용 초대코드
 // ============================================================================
 
 const INITIAL_SAMPLE_REPORTS = [
   {
     id: 'sample-1',
-    author: '세민 (Admin)',
+    author: '이세민 (총괄 관리자)',
     date: '2026-12-06',
     category: '시황 및 운임 분석',
     title: '컨테이너 공급 과잉에 따른 운임 하방 압력과 탱커 시황의 디커플링 분석',
@@ -51,7 +51,7 @@ Q2. 반복적인 선적 스케줄 변경 및 Roll-over 발생 시, 화주에게 
   },
   {
     id: 'sample-2',
-    author: '세민 (Admin)',
+    author: '이세민 (총괄 관리자)',
     date: '2026-11-29',
     category: '주요 선사 동향',
     title: '국내외 주요 컨테이너 선사(HMM·고려해운·장금상선·ONE) 선대 재편 및 얼라이언스 대응 전략',
@@ -79,7 +79,7 @@ Q2. 화주가 제출하는 선적요청서(S/R)와 인보이스(CI/PL)의 불일
   },
   {
     id: 'sample-3',
-    author: '세민 (Admin)',
+    author: '이세민 (총괄 관리자)',
     date: '2026-11-22',
     category: '해운 AI 및 실무 과제',
     title: '해운 선사의 AI 도입 현황과 수출입 오퍼레이션·영업 직무의 미개척 자동화 영역',
@@ -119,6 +119,7 @@ const CATEGORIES = [
 export default function App() {
   const [reports, setReports] = useState([]);
   const [comments, setComments] = useState([]);
+  const [membersList, setMembersList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dbConnected, setDbConnected] = useState(false);
 
@@ -146,6 +147,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedReport, setSelectedReport] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
   // 댓글 입력 상태
   const [commentContent, setCommentContent] = useState('');
@@ -165,6 +167,8 @@ export default function App() {
     issues_and_questions: ''
   });
   const [submittingReport, setSubmittingReport] = useState(false);
+
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.username === 'semin0408';
 
   const headers = {
     apikey: SUPABASE_ANON_KEY,
@@ -197,10 +201,24 @@ export default function App() {
     }
   };
 
-  // 로그인한 사용자일 때만 데이터를 불러옴
+  const fetchMembersList = async () => {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?select=id,username,display_name,role,created_at&order=created_at.asc`, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        setMembersList(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     if (currentUser) {
       fetchAllData();
+      if (isAdmin) {
+        fetchMembersList();
+      }
     }
   }, [currentUser]);
 
@@ -234,6 +252,9 @@ export default function App() {
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&select=id`,
           { headers }
         );
+        if (!checkRes.ok) {
+          throw new Error('Supabase에 members 테이블이 아직 없습니다. 1단계 SQL을 먼저 실행해 주세요.');
+        }
         const existing = await checkRes.json();
         if (existing && existing.length > 0) {
           alert('이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.');
@@ -241,20 +262,34 @@ export default function App() {
           return;
         }
 
+        const role = username === 'semin0408' ? 'admin' : 'member';
+        const finalDisplayName = username === 'semin0408' && !displayName.includes('관리자')
+          ? `${displayName} (총괄 관리자)`
+          : displayName;
+
         const createRes = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
           method: 'POST',
           headers: { ...headers, Prefer: 'return=representation' },
           body: JSON.stringify({
             username,
             password,
-            display_name: displayName
+            display_name: finalDisplayName,
+            role
           })
         });
 
-        if (!createRes.ok) throw new Error('회원가입 저장 실패 (Supabase members 테이블을 확인해 주세요)');
+        if (!createRes.ok) {
+          const errText = await createRes.text();
+          throw new Error(`회원가입 저장 실패: ${errText}`);
+        }
         const [created] = await createRes.json();
 
-        const userObj = { id: created.id, username: created.username, displayName: created.display_name };
+        const userObj = {
+          id: created.id,
+          username: created.username,
+          displayName: created.display_name,
+          role: created.role || role
+        };
         setCurrentUser(userObj);
         localStorage.setItem('maritime_current_user', JSON.stringify(userObj));
         setAuthForm({ username: '', password: '', displayName: '', inviteCode: '' });
@@ -263,7 +298,9 @@ export default function App() {
           `${SUPABASE_URL}/rest/v1/members?username=eq.${encodeURIComponent(username)}&password=eq.${encodeURIComponent(password)}&select=*`,
           { headers }
         );
-        if (!loginRes.ok) throw new Error('로그인 조회 실패');
+        if (!loginRes.ok) {
+          throw new Error('Supabase에 members 테이블이 아직 없습니다. 1단계 SQL을 먼저 실행해 주세요.');
+        }
         const users = await loginRes.json();
 
         if (!users || users.length === 0) {
@@ -273,13 +310,18 @@ export default function App() {
         }
 
         const found = users[0];
-        const userObj = { id: found.id, username: found.username, displayName: found.display_name };
+        const userObj = {
+          id: found.id,
+          username: found.username,
+          displayName: found.display_name,
+          role: found.role || (found.username === 'semin0408' ? 'admin' : 'member')
+        };
         setCurrentUser(userObj);
         localStorage.setItem('maritime_current_user', JSON.stringify(userObj));
         setAuthForm({ username: '', password: '', displayName: '', inviteCode: '' });
       }
     } catch (err) {
-      alert('오류 발생: ' + err.message);
+      alert(err.message);
     } finally {
       setAuthLoading(false);
     }
@@ -289,7 +331,26 @@ export default function App() {
     setCurrentUser(null);
     setSelectedReport(null);
     setIsAddModalOpen(false);
+    setIsMembersModalOpen(false);
     localStorage.removeItem('maritime_current_user');
+  };
+
+  const handleDeleteMember = async (member) => {
+    if (member.username === 'semin0408' || member.role === 'admin') {
+      alert('총괄 관리자 계정은 삭제할 수 없습니다.');
+      return;
+    }
+    if (!window.confirm(`${member.display_name} (${member.username}) 회원을 삭제하시겠습니까?`)) return;
+
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/members?id=eq.${member.id}`, {
+        method: 'DELETE',
+        headers
+      });
+      await fetchMembersList();
+    } catch (err) {
+      alert('회원 삭제 실패: ' + err.message);
+    }
   };
 
   const filteredReports = useMemo(() => {
@@ -375,6 +436,10 @@ export default function App() {
       alert('기본 샘플 리포트는 삭제할 수 없습니다.');
       return;
     }
+    if (!isAdmin && report.author !== currentUser?.displayName) {
+      alert('본인이 작성한 리포트만 삭제할 수 있습니다. (총괄 관리자는 모든 글 삭제 가능)');
+      return;
+    }
     if (!window.confirm('정말 이 리포트를 삭제하시겠습니까?')) return;
 
     try {
@@ -386,6 +451,24 @@ export default function App() {
       await fetchAllData();
     } catch (err) {
       alert('삭제 실패: ' + err.message);
+    }
+  };
+
+  const handleDeleteComment = async (comment) => {
+    if (!isAdmin && comment.author !== currentUser?.displayName) {
+      alert('본인이 작성한 댓글만 삭제할 수 있습니다.');
+      return;
+    }
+    if (!window.confirm('이 댓글을 삭제하시겠습니까?')) return;
+
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${comment.id}`, {
+        method: 'DELETE',
+        headers
+      });
+      await fetchAllData();
+    } catch (err) {
+      alert('댓글 삭제 실패: ' + err.message);
     }
   };
 
@@ -427,13 +510,12 @@ export default function App() {
   }, [comments, selectedReport]);
 
   // ============================================================================
-  // ★ 비로그인 상태: 전용 잠금 화면 (로그인/회원가입 해야만 진입 가능) ★
+  // ★ 비로그인 상태: 전용 잠금 화면 ★
   // ============================================================================
   if (!currentUser) {
     return (
       <div className="min-h-screen w-full bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 flex flex-col items-center justify-center p-4 font-sans">
         <div className="w-full max-w-md">
-          {/* 상단 브랜드 로고 */}
           <div className="text-center mb-7">
             <div className="inline-flex items-center justify-center bg-sky-500/20 border border-sky-400/30 p-3.5 rounded-2xl mb-4 shadow-lg">
               <Ship className="w-8 h-8 text-sky-400" />
@@ -450,7 +532,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 로그인 / 회원가입 카드 */}
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
             <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold">
               <button
@@ -512,7 +593,7 @@ export default function App() {
                     </label>
                     <input
                       type="text"
-                      placeholder="예: 김민수 인턴 / 박세민"
+                      placeholder="예: 김민수 인턴 / 이세민"
                       value={authForm.displayName}
                       onChange={(e) => setAuthForm({ ...authForm, displayName: e.target.value })}
                       className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -561,7 +642,6 @@ export default function App() {
   // ============================================================================
   return (
     <div className="min-h-screen w-full bg-slate-50 text-slate-900 font-sans">
-      {/* 상단 네비게이션 */}
       <header className="w-full bg-slate-900 !text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
         <div className="w-full max-w-[1760px] mx-auto px-6 lg:px-12 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
@@ -600,9 +680,32 @@ export default function App() {
               <span>새로고침</span>
             </button>
 
-            <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-xs sm:text-sm !text-sky-300 font-semibold">
-              <UserCheck className="w-4 h-4 text-emerald-400" />
-              <span>{currentUser.displayName}</span>
+            {/* 총괄 관리자 전용 회원 관리 버튼 */}
+            {isAdmin && (
+              <button
+                onClick={() => {
+                  fetchMembersList();
+                  setIsMembersModalOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 !text-amber-300 text-xs sm:text-sm font-semibold border border-amber-400/40 transition"
+              >
+                <Crown className="w-4 h-4 text-amber-400" />
+                <span>회원 관리 ({membersList.length})</span>
+              </button>
+            )}
+
+            <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-xs sm:text-sm font-semibold">
+              {isAdmin ? (
+                <>
+                  <Crown className="w-4 h-4 text-amber-400" />
+                  <span className="!text-amber-300">{currentUser.displayName}</span>
+                </>
+              ) : (
+                <>
+                  <UserCheck className="w-4 h-4 text-emerald-400" />
+                  <span className="!text-sky-300">{currentUser.displayName}</span>
+                </>
+              )}
             </div>
 
             <button
@@ -627,7 +730,6 @@ export default function App() {
 
       {/* 메인 컨테이너 */}
       <main className="w-full max-w-[1760px] mx-auto px-6 lg:px-12 py-8">
-        {/* 상단 요약 배너 */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 rounded-2xl p-7 lg:p-8 !text-white mb-8 shadow-sm border border-slate-800">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
@@ -782,6 +884,63 @@ export default function App() {
         )}
       </main>
 
+      {/* ★ 총괄 관리자 전용 회원 관리 모달 ★ */}
+      {isMembersModalOpen && isAdmin && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 px-6 py-4 flex items-center justify-between !text-white">
+              <div className="flex items-center gap-2">
+                <Crown className="w-5 h-5 text-amber-400" />
+                <h3 className="text-base font-bold !text-white">가입 멤버 관리 (총괄 관리자 전용)</h3>
+              </div>
+              <button
+                onClick={() => setIsMembersModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 max-h-[65vh] overflow-y-auto space-y-3">
+              {membersList.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-6">등록된 회원 정보가 없습니다.</p>
+              ) : (
+                membersList.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">{m.display_name}</span>
+                        {m.role === 'admin' || m.username === 'semin0408' ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                            총괄 관리자
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+                            일반 멤버
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">아이디: {m.username}</div>
+                    </div>
+                    {m.role !== 'admin' && m.username !== 'semin0408' && (
+                      <button
+                        onClick={() => handleDeleteMember(m)}
+                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                        title="회원 삭제"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 리포트 상세 보기 모달 */}
       {selectedReport && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -796,15 +955,17 @@ export default function App() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {!String(selectedReport.id).startsWith('sample-') && (
-                  <button
-                    onClick={() => handleDeleteReport(selectedReport)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                    title="리포트 삭제"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+                {!String(selectedReport.id).startsWith('sample-') &&
+                  (isAdmin || selectedReport.author === currentUser?.displayName) && (
+                    <button
+                      onClick={() => handleDeleteReport(selectedReport)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                      title="리포트 삭제"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>삭제</span>
+                    </button>
+                  )}
                 <button
                   onClick={() => setSelectedReport(null)}
                   className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
@@ -898,14 +1059,25 @@ export default function App() {
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold text-sky-800">{c.author}</span>
-                          <span className="text-[11px] text-slate-400">
-                            {new Date(c.created_at).toLocaleString('ko-KR', {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] text-slate-400">
+                              {new Date(c.created_at).toLocaleString('ko-KR', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                            {(isAdmin || c.author === currentUser?.displayName) && (
+                              <button
+                                onClick={() => handleDeleteComment(c)}
+                                className="text-slate-400 hover:text-rose-600 transition"
+                                title="댓글 삭제"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                         <p className="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
                           {c.content}
