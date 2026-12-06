@@ -737,7 +737,7 @@ export default function App() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold !text-sky-300 bg-sky-500/15 border border-sky-400/30 px-3 py-1 rounded-full mb-3">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>인턴십 스터디 & 포트폴리오 공동 리서치 보드</span>
+                <span>스터디 & 포트폴리오 공동 리서치 보드</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold !text-white tracking-tight">
                 매주 축적하는 해운 산업 인사이트 & AI 실무 적용 기록
