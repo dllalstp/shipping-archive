@@ -627,9 +627,6 @@ export default function App() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight !text-white">
               MARITIME INSIGHT ARCHIVE
             </h1>
-            <p className="text-xs sm:text-sm !text-slate-300 mt-2">
-              해운 시황 · 선사 동향 · 수출입 오퍼레이션 & AI 실무 연구 아카이브
-            </p>
             <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] !text-sky-300 font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>승인된 스터디 멤버 전용 비공개 공간</span>
@@ -767,9 +764,6 @@ export default function App() {
                   {dbConnected ? '팀 실시간 동기화 ON' : '로컬 샘플 모드'}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm !text-slate-300 mt-0.5">
-                해운 시황 · 선사 동향 · 수출입 오퍼레이션 & AI 실무 연구 공동 아카이브
-              </p>
             </div>
           </div>
 
@@ -1087,7 +1081,7 @@ export default function App() {
                 </p>
               </div>
 
-              {/* 상단 3대 핵심 지표 카드 (증가 = 초록색 고정 / 감소 = 빨간색 고정) */}
+              {/* 상단 3대 핵심 지표 카드 */}
               {selectedExtras.metricItems.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
@@ -1343,7 +1337,7 @@ export default function App() {
                 />
               </div>
 
-              {/* 3대 핵심 지표 고정 입력 영역 (부호 +/- 입력 시 초록/빨강 자동 전환) */}
+              {/* 3대 핵심 지표 고정 입력 영역 */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800">
